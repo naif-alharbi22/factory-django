@@ -418,14 +418,19 @@ run the real Django app:
   with a writable `/tmp` that dies with the instance, so the preview runs SQLite
   there, migrated and seeded on cold start. Every new instance starts empty.
   That is intended: a preview is for clicking through a branch.
-- **Sign in** with `admin` / `preview-admin`, which the bootstrap creates with
-  the `مدير` group's permissions, and only when the throwaway database holds no
-  users. Set `PREVIEW_ADMIN_PASSWORD` (and `PREVIEW_ADMIN_USERNAME`) on the
-  Vercel project to change it, or turn on Vercel's Deployment Protection so the
-  URL needs a Vercel login first.
-- **`DEBUG` is on,** so a failing page explains itself instead of showing a
-  blank 500 — the instance holds nothing worth protecting. Set
-  `DJANGO_DEBUG=0` on the Vercel project to turn it off.
+- **Sign in** as `admin`, created with the `مدير` group's permissions and only
+  when the throwaway database holds no users. There is deliberately no default
+  password in the source — this repository is public, so a literal one would be
+  a published password. Set `PREVIEW_ADMIN_PASSWORD` on the Vercel project
+  (and `PREVIEW_ADMIN_USERNAME` to rename the account) and it is used as given;
+  leave it unset and each instance invents its own, written to that
+  deployment's function log on Vercel, which only the project's members can
+  read. Setting the variable once is the quieter option.
+- **`DEBUG` is off,** as in production. A preview URL is reachable by anyone
+  with the link unless Vercel's **Deployment Protection** is on, and Django's
+  debug pages print settings and source. A failed cold start says only that it
+  failed and puts the traceback in the function log. Set `DJANGO_DEBUG=1` on
+  the project when a page needs taking apart.
 - **PDF reports do not work.** WeasyPrint needs Pango and Cairo, which the
   Python runtime does not carry. The import is already deferred, so only report
   generation fails; the rest of the app runs.

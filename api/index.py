@@ -23,6 +23,7 @@ SQLite — and the bootstrap that prepares it — step aside entirely.
 
 import os
 import pathlib
+import secrets
 import sys
 import traceback
 
@@ -56,10 +57,12 @@ os.environ.setdefault("DJANGO_ALLOWED_HOSTS", ".vercel.app")
 # Vercel terminates TLS ahead of the function, so the scheme arrives in a header
 os.environ.setdefault("DJANGO_BEHIND_PROXY", "1")
 os.environ.setdefault("DJANGO_SECURE_COOKIES", "1")
-# On by default so a broken page explains itself: this instance holds no real
-# data, and a preview nobody can diagnose is not much of a preview. Set
-# DJANGO_DEBUG=0 on the Vercel project to turn it off.
-os.environ.setdefault("DJANGO_DEBUG", "1")
+# Off, like production. A preview URL is reachable by anyone who has the link
+# unless Vercel's Deployment Protection is on, and Django's debug pages print
+# settings and source. Diagnosis goes to the function log instead, which only
+# the project's own members can read. Set DJANGO_DEBUG=1 on the Vercel project
+# when a page needs taking apart.
+os.environ.setdefault("DJANGO_DEBUG", "0")
 
 RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -80,11 +83,22 @@ def _seed_preview_user():
 
     if User.objects.exists():
         return
-    user = User.objects.create_user(
-        os.environ.get("PREVIEW_ADMIN_USERNAME", "admin"),
-        os.environ.get("PREVIEW_ADMIN_PASSWORD", "preview-admin"),
-        full_name="Preview Admin",
-    )
+
+    username = os.environ.get("PREVIEW_ADMIN_USERNAME", "admin")
+    # A literal default here would be a published password: this file is in a
+    # public repository, so anyone could read it and sign in to the preview.
+    # Set PREVIEW_ADMIN_PASSWORD on the Vercel project and it is used as given;
+    # otherwise each instance invents its own and writes it to the function log,
+    # which only the project's own members can read.
+    password = os.environ.get("PREVIEW_ADMIN_PASSWORD", "").strip()
+    if not password:
+        password = secrets.token_urlsafe(12)
+        sys.stderr.write(
+            f"preview sign-in generated for this instance: {username} / {password}\n"
+            "set PREVIEW_ADMIN_PASSWORD on the Vercel project to pin it instead\n"
+        )
+
+    user = User.objects.create_user(username, password, full_name="Preview Admin")
     # The group the migrations create; it carries every permission
     manager = Group.objects.filter(name="مدير").first()
     if manager:
@@ -113,19 +127,17 @@ def _bootstrap():
 
 try:
     _bootstrap()
-except Exception:  # noqa: BLE001 — the reason has to reach whoever opened the URL
-    _FAILURE = traceback.format_exc()
-    sys.stderr.write(f"preview bootstrap failed\n{_FAILURE}")
+except Exception:  # noqa: BLE001 — a dead cold start must still say something
+    # The traceback goes to the function log, never to the response: the URL is
+    # reachable by anyone who has it unless Deployment Protection is on, and a
+    # stack trace names paths, settings and versions.
+    sys.stderr.write(f"preview bootstrap failed\n{traceback.format_exc()}")
 
     def application(environ, start_response):  # noqa: F811
-        """Serve the bootstrap failure instead of an opaque 500.
-
-        A preview that dies on cold start is otherwise a blank page, and the
-        logs behind it are not always reachable by whoever is looking.
-        """
+        """Say the preview failed to start, rather than time out blankly."""
         body = (
-            "Preview bootstrap failed — this deployment could not prepare its "
-            "throwaway database.\n\n" + _FAILURE
+            "This preview could not prepare its throwaway database and is not "
+            "running. The reason is in the deployment's function log on Vercel.\n"
         ).encode()
         start_response(
             "500 Internal Server Error",
