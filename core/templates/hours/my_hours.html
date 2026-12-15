@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load fmt %}
+{% load fmt static %}
 {% block title %}تحضير الموظفين — {{ APP_TITLE }}{% endblock %}
 
 {% block content %}
@@ -59,7 +59,7 @@
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">
-          {% include "partials/field.html" with field=group_form.project %}
+          {% include "partials/searchable_select.html" with field=group_form.project placeholder="ابحث باسم المشروع أو الكود…" %}
           {% include "partials/field.html" with field=group_form.date %}
         </div>
         <div class="grid gap-3 sm:grid-cols-2">
@@ -86,7 +86,7 @@
 
         <div class="grid gap-3 sm:grid-cols-2">
           {% include "partials/field.html" with field=form.worker %}
-          {% include "partials/field.html" with field=form.project %}
+          {% include "partials/searchable_select.html" with field=form.project placeholder="ابحث باسم المشروع أو الكود…" %}
         </div>
         <div class="grid gap-3 sm:grid-cols-3">
           {% include "partials/field.html" with field=form.date %}
@@ -128,6 +128,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{% static 'js/searchable-select.js' %}"></script>
 {% if mode == "group" %}
 <script>
 (() => {

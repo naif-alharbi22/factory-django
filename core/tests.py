@@ -1375,3 +1375,43 @@ class TimesheetRequiresProjectTests(TestCase):
         self.assertNotContains(response, "بدون مشروع")
         response = self.client.get(reverse("my_hours"))
         self.assertNotContains(response, "بدون مشروع")
+
+
+class TimesheetProjectSearchTests(TestCase):
+    """The timesheet's project field gets a search box inside its dropdown."""
+
+    def setUp(self):
+        self.client.force_login(make_user("emp-search", Group.objects.get(name="موظف")))
+        self.coded = Project.objects.create(name="مشروع بكود", code="PRJ2512001")
+        self.uncoded = Project.objects.create(name="مشروع بلا كود")
+        self.closed = Project.objects.create(
+            name="مشروع مغلق", code="PRJ2512002", status=ProjectStatus.CLOSED,
+        )
+
+    def test_both_tabs_use_the_searchable_dropdown(self):
+        for params in ({}, {"mode": "group"}):
+            with self.subTest(params=params):
+                response = self.client.get(reverse("my_hours"), params)
+                self.assertContains(response, "data-searchable-select", count=1)
+                self.assertContains(response, "js/searchable-select.")
+                # The native select is still there and is what the form submits
+                self.assertContains(response, 'name="project"')
+
+    def test_options_carry_the_project_code(self):
+        response = self.client.get(reverse("my_hours"))
+        self.assertContains(
+            response, f'<option value="{self.coded.pk}" data-code="PRJ2512001">',
+        )
+        self.assertContains(response, f'<option value="{self.uncoded.pk}">')
+
+    def test_closed_projects_are_still_left_out(self):
+        response = self.client.get(reverse("my_hours"), {"mode": "group"})
+        self.assertNotContains(response, "PRJ2512002")
+
+    def test_picked_project_is_saved(self):
+        worker = Worker.objects.create(name="علي")
+        self.client.post(reverse("my_hours"), {
+            "mode": "single", "worker": worker.pk, "project": self.coded.pk,
+            "date": "2026-12-15", "regular_hours": "8", "overtime_hours": "0",
+        })
+        self.assertEqual(WorkHour.objects.get().project, self.coded)

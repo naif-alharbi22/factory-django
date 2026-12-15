@@ -1,0 +1,37 @@
+{# A select whose dropdown has a search box inside it (js/searchable-select.js). #}
+{# Without JavaScript the native select stays visible and works as before.     #}
+{# Options: field, placeholder (text of the search box).                       #}
+<div class="form-control w-full" data-searchable-select>
+  <div class="label py-1">
+    <label for="{{ field.id_for_label }}" class="label-text text-xs font-medium">{{ field.label }}{% if field.field.required %} <span class="text-error">*</span>{% endif %}</label>
+  </div>
+  <div class="relative">
+    {{ field }}
+    <button type="button" hidden id="{{ field.id_for_label }}_picker"
+            class="select select-bordered w-full text-start{% if field.errors %} select-error{% endif %}"
+            aria-haspopup="listbox" aria-expanded="false" aria-controls="{{ field.id_for_label }}_listbox"
+            data-ss-trigger>
+      <span class="truncate" data-ss-label></span>
+    </button>
+    <div hidden class="absolute inset-x-0 top-full z-30 mt-1 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg" data-ss-panel>
+      <input type="search" class="input input-bordered input-sm w-full" autocomplete="off"
+             placeholder="{{ placeholder|default:'بحث…' }}"
+             role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="{{ field.id_for_label }}_listbox"
+             data-ss-search>
+      <ul role="listbox" id="{{ field.id_for_label }}_listbox" class="mt-2 max-h-64 overflow-y-auto" data-ss-list></ul>
+      <p hidden class="p-3 text-center text-sm opacity-60" data-ss-empty>لا توجد نتائج مطابقة</p>
+    </div>
+    <template data-ss-option>
+      <li role="option" aria-selected="false"
+          class="flex cursor-pointer items-center justify-between gap-3 rounded-field px-3 py-2 text-sm hover:bg-base-200 data-active:bg-base-200 aria-selected:font-semibold aria-selected:text-primary">
+        <span class="truncate" data-ss-option-label></span>
+        <span class="nums shrink-0 text-[11px] opacity-50" data-ss-option-code></span>
+      </li>
+    </template>
+  </div>
+  {% if field.errors %}
+    <div class="label py-1"><span class="label-text-alt text-error">{{ field.errors.0 }}</span></div>
+  {% else %}
+    <div hidden class="label py-1" data-ss-required><span class="label-text-alt text-error">{{ field.field.error_messages.required }}</span></div>
+  {% endif %}
+</div>
