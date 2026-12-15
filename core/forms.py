@@ -38,6 +38,21 @@ def _style(fields, widget_map=None):
             widget.input_type = "date"
 
 
+class ProjectSelect(forms.Select):
+    """Project dropdown whose options carry the project code as ``data-code``.
+
+    The searchable dropdown on the timesheet page shows the code next to each
+    name and matches a query against it; a plain select simply ignores it.
+    """
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        code = getattr(getattr(value, "instance", None), "code", None)
+        if code:
+            option["attrs"]["data-code"] = code
+        return option
+
+
 class StyledModelForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -107,7 +122,7 @@ class WorkHourForm(StyledModelForm):
     class Meta:
         model = WorkHour
         fields = ["worker", "project", "date", "regular_hours", "overtime_hours", "notes"]
-        widgets = {"date": forms.DateInput()}
+        widgets = {"date": forms.DateInput(), "project": ProjectSelect()}
 
     def __init__(self, *args, **kwargs):
         lock_worker = kwargs.pop("lock_worker", None)
@@ -147,7 +162,7 @@ class GroupWorkHourForm(forms.Form):
     )
     project = forms.ModelChoiceField(
         label="المشروع", queryset=Project.objects.none(),
-        empty_label="اختر المشروع",
+        empty_label="اختر المشروع", widget=ProjectSelect,
         error_messages={"required": "اختر المشروع"},
     )
     date = forms.DateField(label="التاريخ", widget=forms.DateInput())
