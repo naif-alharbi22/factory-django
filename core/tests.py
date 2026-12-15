@@ -1415,3 +1415,10 @@ class TimesheetProjectSearchTests(TestCase):
             "date": "2026-12-15", "regular_hours": "8", "overtime_hours": "0",
         })
         self.assertEqual(WorkHour.objects.get().project, self.coded)
+
+    def test_search_box_has_a_label(self):
+        for params in ({}, {"mode": "group"}):
+            with self.subTest(params=params):
+                response = self.client.get(reverse("my_hours"), params)
+                self.assertContains(response, 'for="id_project_search"', count=1)
+                self.assertContains(response, 'id="id_project_search"', count=1)

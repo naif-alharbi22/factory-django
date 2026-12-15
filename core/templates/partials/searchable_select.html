@@ -14,7 +14,8 @@
       <span class="truncate" data-ss-label></span>
     </button>
     <div hidden class="absolute inset-x-0 top-full z-30 mt-1 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg" data-ss-panel>
-      <input type="search" class="input input-bordered input-sm w-full" autocomplete="off"
+      <label for="{{ field.id_for_label }}_search" class="sr-only">{{ placeholder|default:'بحث…' }}</label>
+      <input type="search" id="{{ field.id_for_label }}_search" class="input input-bordered input-sm w-full" autocomplete="off"
              placeholder="{{ placeholder|default:'بحث…' }}"
              role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="{{ field.id_for_label }}_listbox"
              data-ss-search>
